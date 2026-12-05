@@ -1,24 +1,18 @@
-import {
-  Box,
-  Text,
-  VStack,
-  HStack,
-  Flex,
-  Image,
-  Spinner,
-  Center,
-} from "@chakra-ui/react";
+import { Box, Text, VStack, HStack, Flex, Spinner, Center } from "@chakra-ui/react";
 import { useState, useEffect } from "react";
 
-import LatestLogo from "./images/latest.png";
-
 interface Latest {
-  username: string;
+  player: string;
   token: number;
 }
 
+const MAIN_COLOR = "#80bfff";
+const MAIN_RGB = "128, 191, 255";
+const glow = (blur: number) =>
+  `0 0 ${blur}px rgba(${MAIN_RGB}, 0.5), inset 0 0 ${blur}px rgba(${MAIN_RGB}, 0.5)`;
+
 export const LatestBlock = () => {
-  const [latests, setLatest] = useState<Latest[]>([]);
+  const [latests, setLatests] = useState<Latest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
 
@@ -33,118 +27,82 @@ export const LatestBlock = () => {
           return res.json();
         })
         .then((data) => {
-          setLatest(data);
+          setLatests(data);
           setHasError(false);
-          setIsLoading(false);
         })
         .catch((error) => {
           if (error.name !== "AbortError") {
             console.error("Сбой при загрузке спонсоров:", error);
             setHasError(true);
           }
-          setIsLoading(false);
         })
         .finally(() => {
           clearTimeout(timeoutId);
+          setIsLoading(false);
         });
     };
 
     fetchLatest();
-
     const intervalId = setInterval(fetchLatest, 10000);
-
     return () => clearInterval(intervalId);
   }, []);
+
+  const renderBody = () => {
+    if (isLoading) {
+      return (
+        <Center w="full" h="150px">
+          <Spinner color={MAIN_COLOR} size="xl" thickness="4px" />
+        </Center>
+      );
+    }
+
+    return (
+      <VStack align="stretch" spacing={1} w="full">
+        {latests.map((latest, index) => (
+          <Flex
+            key={index}
+            justify="space-between"
+            align="center"
+            py={0}
+            pl="13px"
+            opacity={1 - index * 0.0}
+            borderBottom={index === latests.length - 1 ? "none" : "1px solid rgba(128, 191, 255, 0.2)"}
+          >
+            <HStack spacing={4}>
+              <Box w="10px" h="10px" borderRadius="3px" bg={MAIN_COLOR} />
+              <Text
+                color="white"
+                fontFamily="'DaysSansBlackCaps', sans-serif !important"
+                lineHeight="0.65"
+                fontSize={{ base: "md", xl: "16.2px" }}
+              >
+                {latest.player}
+              </Text>
+            </HStack>
+            <Text color={MAIN_COLOR} fontFamily="heading" fontSize={{ base: "md", xl: "16.2px" }}>
+              {latest.token} ТОКЕНОВ
+            </Text>
+          </Flex>
+        ))}
+      </VStack>
+    );
+  };
 
   return (
     <VStack
       w="full"
       maxW={{ xl: "800px", base: "370px" }}
-      bgGradient="linear(to-t, transparent, rgba(128, 255, 128, 0.15))"
-      border="solid #80ff80"
+      border="solid"
+      borderColor={MAIN_COLOR}
       borderWidth={{ xl: "6px", base: "4px" }}
       borderRadius="25px"
-      p={4}
+      bg="rgba(0, 0, 0, 0.5)"
+      boxShadow={{ base: glow(10), xl: glow(20) }}
+      p={6}
       mt={{ xl: "30px", base: "15px" }}
       align="stretch"
     >
-      <HStack alignItems="center" p="0px" spacing={3}>
-        <Box w={{ xl: "36px", base: "27px" }} h={{ xl: "36px", base: "27px" }}>
-          <Image
-            src={LatestLogo}
-            alt="Спонсоры"
-            fit="fill"
-            draggable={false}
-            userSelect="none"
-          />
-        </Box>
-        <Text
-          fontSize={{ base: "xl", xl: "3xl" }}
-          fontFamily="heading"
-          color="#80ff80"
-          lineHeight="1.2"
-        >
-          ПОСЛЕДНИЕ ПОКУПКИ
-        </Text>
-      </HStack>
-
-      {isLoading ? (
-        <Center w="full" h="150px">
-          <Spinner color="#80ff80" size="xl" thickness="4px" />
-        </Center>
-      ) : hasError || latests.length === 0 ? (
-        <Center w="full" h="150px">
-          <Text
-            color="whiteAlpha.700"
-            fontFamily="heading"
-            fontSize={{ base: "md", xl: "lg" }}
-            textAlign="center"
-          >
-            ОШИБКА
-          </Text>
-        </Center>
-      ) : (
-        <VStack align="stretch" spacing={0} w="full">
-          {latests.map((latest, index) => {
-            const isLast = index === latests.length - 1;
-
-            return (
-              <Flex
-                key={latest.username}
-                justify="space-between"
-                align="center"
-                py={1}
-                borderBottom={
-                  isLast ? "none" : "1px solid rgba(128, 255, 128, 0.2)"
-                }
-                pl={"13px"}
-                opacity={1 - index * 0.05}
-              >
-                <HStack spacing={4}>
-                  <Box w="10px" h="10px" borderRadius="3px" bg="#80ff80" />
-                  <Text
-                    color="white"
-                    fontFamily="'DaysSansBlackCaps', sans-serif !important"
-                    lineHeight="0.65"
-                    align="center"
-                    fontSize={{ base: "md", xl: "lg" }}
-                  >
-                    {latest.username}
-                  </Text>
-                </HStack>
-
-                <Text
-                  color="#80ff80"
-                  fontFamily="heading"
-                  fontSize={{ base: "md", xl: "lg" }}
-                >
-                  {latest.token} ТОКЕНОВ
-                </Text>
-              </Flex>
-            );
-          })}
-        </VStack>
-      )}
+      {renderBody()}
     </VStack>
   );
 };

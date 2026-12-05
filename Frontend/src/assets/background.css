@@ -1,0 +1,17 @@
+@keyframes bgGradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes bgBlobDriftA {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(18vw, 12vh) scale(1.2); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+@keyframes bgBlobDriftB {
+  0% { transform: translate(0, 0) scale(1.1); }
+  50% { transform: translate(-16vw, -14vh) scale(0.9); }
+  100% { transform: translate(0, 0) scale(1.1); }
+}

@@ -2,96 +2,115 @@ import { useEffect } from "react";
 import { ChakraProvider, Container, Box, Flex } from "@chakra-ui/react";
 
 import { Navbar } from "./components/Navbar";
+import { Footer } from "./components/Footer";
+import { ServerBlock } from "./modules/ServerBlock/ServerBlock";
 import { TokenBlock } from "./modules/TokenBlock/TokenBlock";
 import { LatestBlock } from "./modules/LatestBlock/LatestBlock";
-import { SocialBlock } from "./modules/SocialBlock/SocialBlock";
-import { MediaBlock } from "./modules/MediaBlock/MediaBlock";
-import { ServerBlock } from "./modules/ServerBlock/ServerBlock";
-import { Footer } from "./components/Footer";
-import { Credits } from "./components/Credits";
-
+import { CustomBlock } from "./modules/CustomBlock/CustomBlock";
+import { DesignBlock } from "./modules/DesignBlock/DesignBlock";
+import { VoiceBlock } from "./modules/VoiceBlock/VoiceBlock";
 import theme from "./theme";
 import { unlockSounds } from "./utils/playSound";
+
 import "./assets/dayssansblack.css";
+import "./assets/background.css";
+import "./assets/scrollbar.css";
+
+const BG_DARK = "#000000";
+const BG_LIGHT = "#002040";
+const GRADIENT = `linear-gradient(120deg, ${BG_DARK} 0%, ${BG_LIGHT} 25%, ${BG_DARK} 50%, ${BG_LIGHT} 75%, ${BG_DARK} 100%)`;
+const BLOB = `radial-gradient(circle, ${BG_LIGHT} 0%, transparent 70%)`;
+
+const Spacer = ({ xl, base }: { xl?: string; base?: string }) => (
+  <Box mb={{ xl, base }} />
+);
 
 function App() {
-  /*
-   * iOS/Safari проигрывает звук только после действия пользователя.
-   * Первый pointerdown разблокирует аудио, чтобы отложенные звуки
-   * проверок (ответ сервера приходит позже) тоже были слышны.
-   *
-   * Слушатель постоянный: браузер может приостановить AudioContext
-   * при уходе со вкладки, и следующий жест должен его разбудить.
-   */
   useEffect(() => {
     const handleGesture = () => unlockSounds();
-
     window.addEventListener("pointerdown", handleGesture);
-
-    return () => {
-      window.removeEventListener("pointerdown", handleGesture);
-    };
+    return () => window.removeEventListener("pointerdown", handleGesture);
   }, []);
 
   return (
     <ChakraProvider theme={theme}>
-      <Box position="fixed" top={0} left={0} right={0} bottom={0} zIndex={-1} />
-
-      <Container
-        minW="100%"
-        minH="100dvh"
-        centerContent
-        p={0}
-        position="relative"
-        zIndex={1}
-        bgGradient="linear(to-b, #192c3f, #071019)"
+      <Box
+        position="fixed"
+        inset={0}
+        zIndex={-1}
+        overflow="hidden"
+        background={GRADIENT}
+        backgroundSize="300% 300%"
+        animation="bgGradientShift 22s ease-in-out infinite"
       >
+        <Box
+          position="absolute"
+          top="-20vmax"
+          left="-20vmax"
+          w="70vmax"
+          h="70vmax"
+          borderRadius="50%"
+          background={BLOB}
+          filter="blur(40px)"
+          opacity={0.9}
+          animation="bgBlobDriftA 26s ease-in-out infinite"
+        />
+        <Box
+          position="absolute"
+          bottom="-25vmax"
+          right="-15vmax"
+          w="80vmax"
+          h="80vmax"
+          borderRadius="50%"
+          background={BLOB}
+          filter="blur(50px)"
+          opacity={0.7}
+          animation="bgBlobDriftB 30s ease-in-out infinite"
+        />
+      </Box>
+
+      <Container minW="100%" minH="100dvh" centerContent p={0} position="relative" zIndex={1}>
         <Navbar />
 
-        <Flex
-          w="full"
-          maxW={{ base: "370px", xl: "1300px" }}
-          direction="column"
-        >
-          <Box w="full" order={{ xl: "2", base: "1" }}>
+        <Flex w="full" maxW={{ base: "370px", xl: "1300px" }} direction="column">
+          <Spacer xl="60px" base="25px" />
+          <Box w="full">
             <ServerBlock />
           </Box>
 
+          <Spacer xl="60px" base="30px" />
           <Flex
             w="full"
             direction={{ base: "column", xl: "row" }}
             justifyContent="space-between"
             transition="all 0.45s ease-out"
-            order={{ xl: "1", base: "2" }}
           >
-            <Box
-              flex="1"
-              display="flex"
-              w="full"
-              maxW={{ base: "370px", xl: "635px" }}
-            >
+            <Box flex="1" display="flex" w="full" maxW={{ base: "370px", xl: "635px" }}>
               <TokenBlock />
             </Box>
-
             <Box display={{ base: "none", xl: "flex" }} w="full" maxW="635px">
               <LatestBlock />
             </Box>
           </Flex>
+
+          <Spacer xl="95px" base="30px" />
+          <Box w="full">
+            <CustomBlock />
+          </Box>
+
+          <Spacer xl="95px" base="30px" />
+          <Box w="full">
+            <DesignBlock />
+          </Box>
+
+          <Spacer xl="95px" base="30px" />
+          <Box w="full">
+            <VoiceBlock />
+          </Box>
         </Flex>
-        <Flex
-          w="full"
-          maxW={{ base: "370px", xl: "1300px" }}
-          direction={{ base: "column", xl: "row" }}
-          gap={{ base: "0px", xl: "30px" }}
-          transition="all 0.45s ease-out"
-        >
-          <SocialBlock />
-          <MediaBlock />
-        </Flex>
+
+        <Spacer xl="60px" base="25px" />
         <Footer />
-        <Box mb={{ xl: "30px", base: "15px" }}>
-          {/* <Credits/> */}
-        </Box>
       </Container>
     </ChakraProvider>
   );

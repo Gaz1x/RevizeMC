@@ -38,7 +38,10 @@ export const MediaBlock = () => {
       border="solid #FF8080"
       borderWidth={BORDER_WIDTH}
       borderRadius="25px"
-      bgGradient="linear(to-t, transparent, rgba(255, 128, 128, 0.15))"
+      boxShadow={{
+        base: "0 0 10px rgba(255, 128, 128, 0.5), inset 0 0 10px rgba(255, 128, 128, 0.5)",
+        xl: "0 0 20px rgba(255, 128, 128, 0.5), inset 0 0 20px rgba(255, 128, 128, 0.5)",
+      }}
       transition="all 0.3s ease-out"
     >
       <HStack spacing={3}>
