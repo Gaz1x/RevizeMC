@@ -27,6 +27,39 @@ export function safeTokenAmount(value) {
     amount <= MAX_TOKENS;
 }
 
+/*
+ * Формат почты и предел длины — те же, что EMAIL_PATTERN и
+ * EMAIL_MAX_LENGTH в TokenBlock.tsx. Границы обязаны совпадать:
+ * иначе фронт подсветит поле красным при валидном адресе, либо
+ * сервер откажет там, где клиент ошибки не показал.
+ *
+ * 254 — практический предел адреса по RFC 5321.
+ */
+export const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export const EMAIL_MAX_LENGTH = 254;
+
+/*
+ * Приводит адрес к виду, в котором его можно хранить и сравнивать:
+ * убирает пробелы по краям и опускает домен в нижний регистр.
+ * Локальную часть не трогаем — по RFC она регистрозависима.
+ * Возвращает null, если значение не строка или не проходит проверки.
+ */
+export function safeEmail(value) {
+  if (typeof value !== 'string') return null;
+
+  const email = value.trim();
+
+  if (email === '' || email.length > EMAIL_MAX_LENGTH) return null;
+  if (!EMAIL_FORMAT.test(email)) return null;
+
+  const at = email.lastIndexOf('@');
+  const local = email.slice(0, at);
+
+  if (local.length > 64) return null;
+
+  return `${local}@${email.slice(at + 1).toLowerCase()}`;
+}
+
 export function normalizeAmount(value) {
   const number = Number(value);
 

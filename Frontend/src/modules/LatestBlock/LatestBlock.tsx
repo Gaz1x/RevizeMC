@@ -14,7 +14,6 @@ const glow = (blur: number) =>
 export const LatestBlock = () => {
   const [latests, setLatests] = useState<Latest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
     const fetchLatest = () => {
@@ -28,12 +27,10 @@ export const LatestBlock = () => {
         })
         .then((data) => {
           setLatests(data);
-          setHasError(false);
         })
         .catch((error) => {
           if (error.name !== "AbortError") {
             console.error("Сбой при загрузке спонсоров:", error);
-            setHasError(true);
           }
         })
         .finally(() => {
@@ -74,12 +71,12 @@ export const LatestBlock = () => {
                 color="white"
                 fontFamily="'DaysSansBlackCaps', sans-serif !important"
                 lineHeight="0.65"
-                fontSize={{ base: "md", xl: "16.2px" }}
+                fontSize={{ base: "md", lg: "15px", xl: "16.2px" }}
               >
                 {latest.player}
               </Text>
             </HStack>
-            <Text color={MAIN_COLOR} fontFamily="heading" fontSize={{ base: "md", xl: "16.2px" }}>
+            <Text color={MAIN_COLOR} fontFamily="heading" fontSize={{ base: "md", lg: "15px", xl: "16.2px" }}>
               {latest.token} ТОКЕНОВ
             </Text>
           </Flex>
@@ -91,15 +88,15 @@ export const LatestBlock = () => {
   return (
     <VStack
       w="full"
-      maxW={{ xl: "800px", base: "370px" }}
+      maxW={{ lg: "420px", xl: "800px", base: "370px" }}
       border="solid"
       borderColor={MAIN_COLOR}
-      borderWidth={{ xl: "6px", base: "4px" }}
+      borderWidth={{ xl: "6px", lg: "5px", base: "4px" }}
       borderRadius="25px"
       bg="rgba(0, 0, 0, 0.5)"
-      boxShadow={{ base: glow(10), xl: glow(20) }}
-      p={6}
-      mt={{ xl: "30px", base: "15px" }}
+      boxShadow={{ base: glow(10), lg: glow(16), xl: glow(20) }}
+      p={{ base: 6, lg: 5, xl: 6 }}
+      mt={{ xl: "30px", lg: "22px", base: "15px" }}
       align="stretch"
     >
       {renderBody()}

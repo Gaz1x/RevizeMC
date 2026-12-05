@@ -21,8 +21,8 @@ const BG_LIGHT = "#002040";
 const GRADIENT = `linear-gradient(120deg, ${BG_DARK} 0%, ${BG_LIGHT} 25%, ${BG_DARK} 50%, ${BG_LIGHT} 75%, ${BG_DARK} 100%)`;
 const BLOB = `radial-gradient(circle, ${BG_LIGHT} 0%, transparent 70%)`;
 
-const Spacer = ({ xl, base }: { xl?: string; base?: string }) => (
-  <Box mb={{ xl, base }} />
+const Spacer = ({ xl, lg, base }: { xl?: string; lg?: string; base?: string }) => (
+  <Box mb={{ xl, lg, base }} />
 );
 
 function App() {
@@ -69,47 +69,78 @@ function App() {
         />
       </Box>
 
+      {/*
+       * Вуаль у нижней кромки вьюпорта.
+       *
+       * Safari и Firefox при «резиновом» скролле показывают за футером
+       * пустой фон. Фиксированный слой плавно уводит этот край в цвет
+       * страницы, поэтому переход выглядит как затухание, а не обрыв.
+       */}
+      <Box
+        position="fixed"
+        left={0}
+        right={0}
+        bottom={0}
+        h="clamp(72px, 11vh, 140px)"
+        zIndex={0}
+        pointerEvents="none"
+        background="linear-gradient(to top, #00142c 0%, rgba(0, 20, 44, 0.85) 30%, rgba(0, 20, 44, 0) 100%)"
+      />
+
       <Container minW="100%" minH="100dvh" centerContent p={0} position="relative" zIndex={1}>
         <Navbar />
 
-        <Flex w="full" maxW={{ base: "370px", xl: "1300px" }} direction="column">
-          <Spacer xl="60px" base="25px" />
+        <Flex
+          w="full"
+          maxW={{ base: "370px", lg: "900px", xl: "1300px" }}
+          direction="column"
+        >
+          <Spacer xl="60px" lg="42px" base="25px" />
           <Box w="full">
             <ServerBlock />
           </Box>
 
-          <Spacer xl="60px" base="30px" />
+          <Spacer xl="60px" lg="42px" base="30px" />
           <Flex
             w="full"
-            direction={{ base: "column", xl: "row" }}
+            direction={{ base: "column", lg: "row" }}
             justifyContent="space-between"
             transition="all 0.45s ease-out"
           >
-            <Box flex="1" display="flex" w="full" maxW={{ base: "370px", xl: "635px" }}>
+            <Box
+              flex="1"
+              display="flex"
+              w="full"
+              maxW={{ base: "370px", lg: "440px", xl: "635px" }}
+            >
               <TokenBlock />
             </Box>
-            <Box display={{ base: "none", xl: "flex" }} w="full" maxW="635px">
+            <Box
+              display={{ base: "none", lg: "flex" }}
+              w="full"
+              maxW={{ lg: "420px", xl: "635px" }}
+            >
               <LatestBlock />
             </Box>
           </Flex>
 
-          <Spacer xl="95px" base="30px" />
+          <Spacer xl="95px" lg="60px" base="30px" />
           <Box w="full">
             <CustomBlock />
           </Box>
 
-          <Spacer xl="95px" base="30px" />
+          <Spacer xl="95px" lg="60px" base="30px" />
           <Box w="full">
             <DesignBlock />
           </Box>
 
-          <Spacer xl="95px" base="30px" />
+          <Spacer xl="95px" lg="60px" base="30px" />
           <Box w="full">
             <VoiceBlock />
           </Box>
         </Flex>
 
-        <Spacer xl="60px" base="25px" />
+        <Spacer xl="60px" lg="42px" base="25px" />
         <Footer />
       </Container>
     </ChakraProvider>

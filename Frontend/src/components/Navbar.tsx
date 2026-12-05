@@ -16,8 +16,8 @@ const NAV_LINKS = [
 const frame = {
   border: "solid",
   borderColor: BRAND,
-  borderWidth: { xl: "6px", base: "4px" },
-  borderRadius: { xl: "14px", base: "12px" },
+  borderWidth: { xl: "6px", lg: "5px", base: "4px" },
+  borderRadius: { xl: "14px", lg: "13px", base: "12px" },
   boxShadow: GLOW_BRAND,
 };
 
@@ -84,25 +84,29 @@ export const Navbar = ({ recordBoxWidth = { base: "140px", xl: "396px" } }: Navb
   return (
     <Flex
       as="header"
-      direction={{ base: "column", xl: "row" }}
+      direction={{ base: "column", lg: "row" }}
+      display={{ base: "flex", lg: "grid", xl: "flex" }}
+      gridTemplateColumns={{ base: undefined, lg: "1fr auto 1fr" }}
       alignItems="center"
       justifyContent="space-between"
-      gap={{ base: 3, xl: 4 }}
+      gap={{ base: 3, lg: 3, xl: 4 }}
       w="full"
-      maxW={{ xl: "1300px", base: "370px" }}
-      mt={{ base: "15px", xl: "30px" }}
+      maxW={{ base: "370px", lg: "900px", xl: "1300px" }}
+      mt={{ base: "15px", lg: "22px", xl: "30px" }}
     >
       <Flex
-        display={{ base: "none", xl: "flex" }}
+        display={{ base: "none", lg: "flex" }}
         alignItems="center"
-        gap={{ base: "15px", xl: 3 }}
-        justify={{ base: "center", xl: "flex-start" }}
-        w={{ base: "full", xl: "auto" }}
+        gap={{ base: "15px", lg: 2, xl: 3 }}
+        justify={{ base: "center", lg: "flex-start", xl: "flex-start" }}
+        justifySelf="start"
+        w={{ base: "full", lg: "auto", xl: "auto" }}
         flexShrink={0}
       >
         <Box
-          w={{ xl: "64px", base: "45px" }}
-          h={{ xl: "64px", base: "45px" }}
+          display={{ base: "none", xl: "block" }}
+          w={{ xl: "64px", lg: "52px", base: "45px" }}
+          h={{ xl: "64px", lg: "52px", base: "45px" }}
           flexShrink={0}
           filter="drop-shadow(0 0 10px rgba(128, 191, 255, 0.5))"
         >
@@ -114,8 +118,11 @@ export const Navbar = ({ recordBoxWidth = { base: "140px", xl: "396px" } }: Navb
           role="group"
           display="flex"
           {...frame}
-          w={{ xl: "320px", base: "310px" }}
-          h={{ xl: "64px", base: "45px" }}
+          /* На планшете рамка адреса совпадает по размеру с рамкой онлайна. */
+          borderWidth={{ lg: "4px", xl: "6px" }}
+          borderRadius={{ lg: "12px", xl: "14px" }}
+          w={{ xl: "320px", lg: "220px", base: "310px" }}
+          h={{ xl: "64px", lg: "52px", base: "45px" }}
           m={0}
           p={0}
           alignItems="center"
@@ -141,7 +148,7 @@ export const Navbar = ({ recordBoxWidth = { base: "140px", xl: "396px" } }: Navb
             transform={copied ? "scale(0.7)" : "scale(1)"}
             opacity={copied ? 0 : 1}
             transition="all 0.3s ease-in-out"
-            fontSize={{ xl: "30px", base: "28px" }}
+            fontSize={{ xl: "30px", lg: "21px", base: "28px" }}
             bgColor={{ xl: "#FFFFFF", base: BRAND }}
             bgClip="text"
             fontFamily="heading"
@@ -155,7 +162,7 @@ export const Navbar = ({ recordBoxWidth = { base: "140px", xl: "396px" } }: Navb
             transform={copied ? "scale(1)" : "scale(0.7)"}
             opacity={copied ? 1 : 0}
             transition="all 0.3s ease-in-out"
-            fontSize={{ xl: "28px", base: "24px" }}
+            fontSize={{ xl: "28px", lg: "24px", base: "24px" }}
             bgColor={BRAND}
             bgClip="text"
             fontFamily="heading"
@@ -168,11 +175,14 @@ export const Navbar = ({ recordBoxWidth = { base: "140px", xl: "396px" } }: Navb
 
       <Flex
         flex={{ xl: 1 }}
+        justifySelf="center"
         alignItems="center"
         justifyContent="space-evenly"
         {...frame}
-        w={{ base: "full", xl: "auto" }}
-        h={{ xl: "64px", base: "45px" }}
+        w={{ base: "full", lg: "auto", xl: "auto" }}
+        h={{ xl: "64px", lg: "52px", base: "45px" }}
+        px={{ base: 0, lg: 6, xl: 0 }}
+        gap={{ base: 0, lg: 5, xl: 0 }}
       >
         {NAV_LINKS.map(({ label, href }) => (
           <Link
@@ -182,7 +192,7 @@ export const Navbar = ({ recordBoxWidth = { base: "140px", xl: "396px" } }: Navb
             rel="noopener noreferrer"
             onClick={() => playSuccessSound()}
             fontFamily="heading"
-            fontSize={{ base: "14px", xl: "18px" }}
+            fontSize={{ base: "14px", lg: "14px", xl: "18px" }}
             letterSpacing="wide"
             lineHeight="1"
             color={BRAND}
@@ -196,20 +206,21 @@ export const Navbar = ({ recordBoxWidth = { base: "140px", xl: "396px" } }: Navb
       </Flex>
 
       <Box
-        display={{ base: "none", xl: "flex" }}
+        display={{ base: "none", lg: "flex" }}
+        justifySelf="end"
         border="solid"
         borderColor={BRAND}
-        borderWidth="6px"
-        borderRadius="14px"
+        borderWidth={{ lg: "4px", xl: "6px" }}
+        borderRadius={{ lg: "12px", xl: "14px" }}
         boxShadow={GLOW_BRAND}
-        w={recordBoxWidth}
-        h="64px"
+        w={{ base: recordBoxWidth.base ?? "140px", lg: "220px", xl: recordBoxWidth.xl ?? "396px" }}
+        h={{ xl: "64px", lg: "52px" }}
         alignItems="center"
         justifyContent="center"
         cursor="default"
         flexShrink={0}
       >
-        <Text color="white" fontFamily="heading" fontSize="24px" lineHeight="1">
+        <Text color="white" fontFamily="heading" fontSize={{ xl: "24px", lg: "20px", base: "24px" }} lineHeight="1">
           {totalPlayers} {getPlayersWord(totalPlayers)}
         </Text>
       </Box>

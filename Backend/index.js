@@ -6,6 +6,7 @@ import rateLimit from './lib/rateLimitStub.js';
 import cacheRouter from './modules/cache.js';
 import playersRouter from './modules/players.js';
 import promocodeRouter from './modules/promocode.js';
+import emailRouter from './modules/email.js';
 import ordersRouter from './modules/orders.js';
 import {
   robokassaRouter,
@@ -79,6 +80,19 @@ const createOrderLimiter = rateLimit({
   legacyHeaders: false
 });
 
+const emailLimiter = rateLimit({
+  /*
+   * Почта проверяется с debounce при вводе, плюс один запрос при
+   * уходе с поля и один на клик по оплате — темп тот же, что у
+   * промокода. Запас втрое отсекает машинный перебор адресов,
+   * но не мешает человеку исправить опечатку.
+   */
+  windowMs: 10 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
 /*
  * ---------------------------------------------------------------------------
  * Роуты
@@ -87,6 +101,7 @@ const createOrderLimiter = rateLimit({
 app.use('/', cacheRouter);
 app.use('/player', playerLimiter, playersRouter);
 app.use('/promocode', promocodeLimiter, promocodeRouter);
+app.use('/email', emailLimiter, emailRouter);
 app.use('/create-order', createOrderLimiter, ordersRouter);
 app.use('/robokassa', robokassaRouter);
 app.use('/delivery', deliveryRouter);

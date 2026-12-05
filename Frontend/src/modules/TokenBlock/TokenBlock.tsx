@@ -13,8 +13,6 @@ import {
   Input,
   Image,
   Checkbox,
-  SimpleGrid,
-  useBreakpointValue,
 } from "@chakra-ui/react";
 import { useEffect, useRef, useState } from "react";
 import type { MutableRefObject } from "react";
@@ -34,14 +32,38 @@ const TOKEN_OPTIONS = [
 
 const PROMO_PATTERN = /^[A-Z0-9]{4,32}$/;
 const PROMO_MAX_LENGTH = 32;
+
+/*
+ * Та же проверка формата, что и на бэке (Backend/lib/validators.js).
+ * Границы обязаны совпадать, иначе поле будет красным на фронте при
+ * валидном адресе или наоборот.
+ */
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const EMAIL_MAX_LENGTH = 254;
+
 const CHECK_DELAY = 1000;
 const BLUE = "#80bfff";
 const RED = "#FF8080";
 
-const glowShadow = {
-  base: "0 0 5px rgba(128, 191, 255, 0.5), inset 0 0 5px rgba(128, 191, 255, 0.5)",
-  xl: "0 0 10px rgba(128, 191, 255, 0.5), inset 0 0 10px rgba(128, 191, 255, 0.5)",
-};
+/*
+ * Свечение строится от цвета состояния поля: синее в норме, красное
+ * при ошибке, белое на фокусе. Так рамка и подсветка всегда совпадают.
+ */
+const glowFor = (rgb: string) => ({
+  base: `0 0 5px rgba(${rgb}, 0.5), inset 0 0 5px rgba(${rgb}, 0.5)`,
+  lg: `0 0 8px rgba(${rgb}, 0.5), inset 0 0 8px rgba(${rgb}, 0.5)`,
+  xl: `0 0 10px rgba(${rgb}, 0.5), inset 0 0 10px rgba(${rgb}, 0.5)`,
+});
+
+const BLUE_RGB = "128, 191, 255";
+const RED_RGB = "255, 128, 128";
+const WHITE_RGB = "255, 255, 255";
+
+const GLOW_BLUE = glowFor(BLUE_RGB);
+const GLOW_RED = glowFor(RED_RGB);
+const GLOW_WHITE = glowFor(WHITE_RGB);
+
+const glowShadow = GLOW_BLUE;
 
 const noOutline = {
   boxShadow: "none !important",
@@ -55,60 +77,52 @@ const fieldStyles = (hasError: boolean) => ({
   borderRadius: "15px",
   border: "solid",
   borderColor: hasError ? RED : BLUE,
-  borderWidth: { xl: "6px", base: "4px" },
-  boxShadow: glowShadow,
-  fontSize: { xl: "lg", base: "15px" },
+  borderWidth: { xl: "6px", lg: "5px", base: "4px" },
+  boxShadow: hasError ? GLOW_RED : GLOW_BLUE,
+  fontSize: { xl: "lg", lg: "md", base: "15px" },
   _placeholder: {
     color: hasError ? RED : BLUE,
     transition: "color 0.3s ease-in-out",
   },
   _hover: { borderColor: hasError ? RED : BLUE },
-  _focus: { borderColor: "white", boxShadow: "none" },
+  _focus: { borderColor: "white", boxShadow: GLOW_WHITE },
 });
 
-const tokenButtonStyles = (isActive: boolean) => ({
-  bg: isActive ? BLUE : "transparent",
-  color: isActive ? "transparent" : "white",
-  border: `solid ${BLUE}`,
-  borderWidth: { xl: "6px", base: "4px" },
-  h: { xl: "50px", base: "35px" },
-  borderRadius: { xl: "15px", base: "10px" },
-  fontFamily: "heading",
-  fontSize: { xl: "16px", base: "12px" },
-  p: 0,
-  transition: "transform 0.3s ease-out",
-  _hover: { transform: "scale(0.95)" },
-  _active: { transform: "scale(0.9)" },
-});
+const getCheckboxStyles = (hasError: boolean) => {
+  const rgb = hasError ? RED_RGB : BLUE_RGB;
+  const glow = `0 0 5px rgba(${rgb}, 0.5), inset 0 0 5px rgba(${rgb}, 0.5)`;
+  const glowOn = `0 0 8px rgba(${BLUE_RGB}, 0.5), inset 0 0 8px rgba(${BLUE_RGB}, 0.5)`;
 
-const getCheckboxStyles = (hasError: boolean) => ({
-  ".chakra-checkbox__control": {
-    bg: hasError ? "#592828" : "transparent",
-    border: "3px solid",
-    borderColor: hasError ? RED : BLUE,
-    borderRadius: "5px",
-    transition: "all 0.3s ease-in-out",
-    svg: { display: "none" },
-    _checked: { bg: BLUE, borderColor: BLUE, color: "transparent" },
-    _focus: { boxShadow: "none" },
-    "@media (hover: hover) and (pointer: fine)": {
-      "&:hover": { borderColor: hasError ? RED : "#FFFFFF" },
-      "&[data-checked]:hover": { borderColor: BLUE, bg: BLUE },
-      "&:active": { bg: "transparent" },
+  return {
+    ".chakra-checkbox__control": {
+      bg: hasError ? "#592828" : "transparent",
+      border: "3px solid",
+      borderColor: hasError ? RED : BLUE,
+      borderRadius: "5px",
+      boxShadow: glow,
+      transition: "all 0.3s ease-in-out",
+      svg: { display: "none" },
+      _checked: { bg: BLUE, borderColor: BLUE, color: "transparent", boxShadow: glowOn },
+      _focus: { boxShadow: "none" },
+      "@media (hover: hover) and (pointer: fine)": {
+        "&:hover": { borderColor: hasError ? RED : "#FFFFFF" },
+        "&[data-checked]:hover": { borderColor: BLUE, bg: BLUE },
+        "&:active": { bg: "transparent" },
+      },
     },
-  },
-});
+  };
+};
 
 const DOCUMENT_LINKS = [
   {
     url: "https://www.revizemc.net/terms-of-service.pdf",
     label: "ПОЛЬЗОВАТЕЛЬСКОЕ СОГЛАШЕНИЕ",
-    fontSize: { xl: "11.39px", base: "12.64px" },
+    fontSize: { xl: "11.31px", lg: "16px", base: "12.64px" },
   },
   {
     url: "https://www.revizemc.net/privacy-policy.pdf",
     label: "ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ",
-    fontSize: { xl: "11.12px", base: "12.36px" },
+    fontSize: { xl: "11.12px", lg: "15.65px", base: "12.36px" },
   },
 ];
 
@@ -117,9 +131,11 @@ type PromoCheck =
   | { status: "invalid" }
   | { status: "unavailable" };
 
-type ErrorState = { username: boolean; promocode: boolean; documents: boolean };
+type ErrorState = { username: boolean; email: boolean; promocode: boolean; documents: boolean };
 
 type Verdict = { key: string; ok: boolean } | null;
+
+type EmailCheck = "valid" | "invalid" | "unavailable";
 
 const promoConfirmationKey = (code: string, username: string) =>
   `${username.trim().toLowerCase()}|${code}`;
@@ -189,12 +205,36 @@ const checkPlayerExists = async (name: string): Promise<boolean | null> => {
   return null;
 };
 
+/*
+ * Проверка почты на бэке: формат, MX-запись домена и одноразовые
+ * домены. Любая недоступность API трактуется как «не проверили»,
+ * чтобы из-за сети человек не остался без покупки.
+ */
+const checkEmail = async (value: string): Promise<EmailCheck> => {
+  try {
+    const res = await fetch("https://api.revizemc.net/email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: value }),
+    });
+
+    if (!res.ok) return "unavailable";
+
+    const data = await res.json();
+    return data.valid === true ? "valid" : "invalid";
+  } catch (error) {
+    console.error("Ошибка проверки почты:", error);
+    return "unavailable";
+  }
+};
+
 export const TokenBlock = () => {
   const [tokens, setTokens] = useState<number>(5000);
   const [smoothValue, setSmoothValue] = useState<number>(TOKEN_OPTIONS.indexOf(5000));
   const [isDragging, setIsDragging] = useState(false);
   const [documentsAccepted, setDocumentsAccepted] = useState(false);
   const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [promocode, setPromo] = useState("");
   const [discount, setDiscount] = useState<number | null>(null);
   const [checkedPromo, setCheckedPromo] = useState("");
@@ -202,6 +242,7 @@ export const TokenBlock = () => {
   const [isFlashing, setIsFlashing] = useState(false);
   const [submitErrors, setSubmitErrors] = useState<ErrorState>({
     username: false,
+    email: false,
     promocode: false,
     documents: false,
   });
@@ -210,19 +251,22 @@ export const TokenBlock = () => {
   const promoRequestRef = useRef(0);
   const usernameTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const usernameRequestRef = useRef(0);
+  const emailTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const emailRequestRef = useRef(0);
+  const emailCheckedRef = useRef("");
   const sliderSnapRef = useRef(Math.round(smoothValue));
   const sliderTickedRef = useRef(false);
   const usernameVerdictRef = useRef<Verdict>(null);
+  const emailVerdictRef = useRef<Verdict>(null);
   const promoVerdictRef = useRef<Verdict>(null);
 
   useEffect(() => {
     return () => {
       clearTimer(promoTimerRef);
       clearTimer(usernameTimerRef);
+      clearTimer(emailTimerRef);
     };
   }, []);
-
-  const isDesktop = useBreakpointValue({ base: false, xl: true });
 
   const rubles = Math.max(0, tokens / 10 - 10);
   const discountedRubles = discount ? Math.round((rubles * (100 - discount)) / 100) : rubles;
@@ -360,10 +404,96 @@ export const TokenBlock = () => {
     }
   };
 
+  const runEmailCheck = async (value: string, requestNumber: number) => {
+    const result = await checkEmail(value);
+    if (requestNumber !== emailRequestRef.current) return;
+
+    /*
+     * Бэк не ответил (CORS, 404, таймаут, 5xx) — адрес не подтверждён,
+     * поэтому поле остаётся красным. Синий цвет означает только
+     * успешный вердикт сервера, а не «ошибки не видно».
+     */
+    if (result === "unavailable") {
+      setErr("email", true);
+      return;
+    }
+
+    const key = value.toLowerCase();
+    emailCheckedRef.current = key;
+    setErr("email", result === "invalid");
+    announceVerdict(emailVerdictRef, key, result === "valid");
+  };
+
+  const scheduleEmailCheck = (value: string) => {
+    clearTimer(emailTimerRef);
+    const requestNumber = ++emailRequestRef.current;
+
+    if (value === "") {
+      setErr("email", false);
+      emailVerdictRef.current = null;
+      return;
+    }
+
+    if (!EMAIL_PATTERN.test(value)) {
+      setErr("email", true);
+      emailVerdictRef.current = null;
+      return;
+    }
+
+    /*
+     * Красным до ответа сервера: пока адрес не подтверждён, поле
+     * считается непроверенным. Если этот же адрес уже подтверждён
+     * (emailCheckedRef), повторно краснеть не должен.
+     */
+    if (emailCheckedRef.current !== value.toLowerCase()) {
+      setErr("email", true);
+    }
+
+    emailTimerRef.current = setTimeout(() => {
+      emailTimerRef.current = null;
+      void runEmailCheck(value, requestNumber);
+    }, CHECK_DELAY);
+  };
+
+  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.trim();
+    if (value.length > EMAIL_MAX_LENGTH) return;
+
+    /*
+     * Ввод нового адреса сбрасывает вердикт прошлого: ошибка не должна
+     * висеть, пока сервер проверяет уже другую строку.
+     */
+    setEmail(value);
+    emailCheckedRef.current = "";
+    emailVerdictRef.current = null;
+    scheduleEmailCheck(value);
+  };
+
+  const handleEmailBlur = () => {
+    const value = email.trim();
+    clearTimer(emailTimerRef);
+
+    if (value === "") return;
+
+    if (!EMAIL_PATTERN.test(value)) {
+      setErr("email", true);
+      return;
+    }
+
+    if (emailCheckedRef.current === value.toLowerCase()) return;
+
+    void runEmailCheck(value, ++emailRequestRef.current);
+  };
+
   const resetForm = () => {
     setUsername("");
+    setEmail("");
     setPromo("");
     clearPromo();
+    clearTimer(emailTimerRef);
+    emailRequestRef.current += 1;
+    emailCheckedRef.current = "";
+    emailVerdictRef.current = null;
     setDocumentsAccepted(false);
     setTokens(1000);
     setSmoothValue(TOKEN_OPTIONS.indexOf(1000));
@@ -377,18 +507,36 @@ export const TokenBlock = () => {
     let isRedirecting = false;
     const promoRequestNumber = ++promoRequestRef.current;
     clearTimer(usernameTimerRef);
+    clearTimer(emailTimerRef);
     usernameRequestRef.current += 1;
+    emailRequestRef.current += 1;
 
+    const emailValue = email.trim();
     const isUsernameLocalError = username.length < 3;
+    const isEmailLocalError = !EMAIL_PATTERN.test(emailValue);
     const promoValue = promocode.trim();
     const isPromoLocalError = promoValue !== "" && !PROMO_PATTERN.test(promoValue);
     const isDocumentsError = !documentsAccepted;
 
     let isUsernameServerError = false;
+    let isEmailServerError = false;
     let isPromoServerError = false;
 
     if (!isUsernameLocalError) {
       isUsernameServerError = (await checkPlayerExists(username)) !== true;
+    }
+
+    if (!isEmailLocalError) {
+      /*
+       * Неподтверждённый адрес считаем ошибкой: и явный invalid,
+       * и недоступность API. Иначе поле горело бы красным, а оплата
+       * при этом проходила бы.
+       */
+      isEmailServerError = (await checkEmail(emailValue)) !== "valid";
+    }
+
+    if (!isEmailLocalError && !isEmailServerError) {
+      emailCheckedRef.current = emailValue.toLowerCase();
     }
 
     if (!isPromoLocalError && promoValue !== "") {
@@ -411,11 +559,13 @@ export const TokenBlock = () => {
     }
 
     const finalUsernameError = isUsernameLocalError || isUsernameServerError;
+    const finalEmailError = isEmailLocalError || isEmailServerError;
     const finalPromoError = isPromoLocalError || isPromoServerError;
 
-    if (finalUsernameError || finalPromoError || isDocumentsError) {
+    if (finalUsernameError || finalEmailError || finalPromoError || isDocumentsError) {
       setSubmitErrors({
         username: finalUsernameError,
+        email: finalEmailError,
         promocode: finalPromoError,
         documents: isDocumentsError,
       });
@@ -431,6 +581,7 @@ export const TokenBlock = () => {
         body: JSON.stringify({
           username: username.trim(),
           tokens: Number(tokens),
+          email: emailValue,
           promocode: promocode.trim(),
         }),
       });
@@ -449,9 +600,11 @@ export const TokenBlock = () => {
         console.error(purchaseData);
         const isPromoFailure =
           purchaseData?.code === "PROMO_NOT_OWNED" || purchaseData?.code === "PROMO_INVALID";
+        const isEmailFailure = purchaseData?.code === "EMAIL_INVALID";
 
         setSubmitErrors({
-          username: !isPromoFailure,
+          username: !isPromoFailure && !isEmailFailure,
+          email: isEmailFailure,
           promocode: isPromoFailure,
           documents: false,
         });
@@ -500,32 +653,33 @@ export const TokenBlock = () => {
   return (
     <VStack
       w="full"
-      maxW={{ xl: "635px", base: "370px" }}
+      maxW={{ base: "370px", lg: "440px", xl: "635px" }}
       border={`solid ${BLUE}`}
-      borderWidth={{ xl: "6px", base: "4px" }}
+      borderWidth={{ xl: "6px", lg: "5px", base: "4px" }}
       borderRadius="25px"
       bg="rgba(0, 0, 0, 0.5)"
       boxShadow={{
         base: "0 0 10px rgba(128, 191, 255, 0.5), inset 0 0 10px rgba(128, 191, 255, 0.5)",
+        lg: "0 0 16px rgba(128, 191, 255, 0.5), inset 0 0 16px rgba(128, 191, 255, 0.5)",
         xl: "0 0 20px rgba(128, 191, 255, 0.5), inset 0 0 20px rgba(128, 191, 255, 0.5)",
       }}
-      p={6}
-      mt={{ xl: "30px", base: "15px" }}
+      p={{ base: 6, lg: 5, xl: 6 }}
+      mt={{ xl: "30px", lg: "22px", base: "15px" }}
       spacing={4}
       align="stretch"
       sx={{ WebkitTapHighlightColor: "transparent" }}
     >
       <HStack alignItems="center" p="0px" spacing={3}>
-        <Box w={{ xl: "36px", base: "27px" }} h={{ xl: "36px", base: "27px" }}>
+        <Box w={{ xl: "36px", lg: "32px", base: "27px" }} h={{ xl: "36px", lg: "32px", base: "27px" }}>
           <Image src={TokenLogo} alt="Покупка токенов" fit="fill" draggable={false} userSelect="none" />
         </Box>
-        <Text fontSize={{ base: "xl", xl: "3xl" }} fontFamily="heading" color={BLUE} lineHeight="1">
+        <Text fontSize={{ base: "xl", lg: "2xl", xl: "3xl" }} fontFamily="heading" color={BLUE} lineHeight="1">
           {TOKEN_OPTIONS[Math.round(smoothValue)].toLocaleString("ru-RU")} токенов
         </Text>
       </HStack>
 
       <Grid
-        templateColumns={{ base: "1fr", xl: "repeat(6, 1fr)" }}
+        templateColumns={{ base: "1fr", lg: "repeat(6, 1fr)" }}
         columnGap={3}
         rowGap={3}
         w="full"
@@ -533,38 +687,45 @@ export const TokenBlock = () => {
       >
         <Input
           {...fieldStyles(submitErrors.username)}
-          gridColumn={{ xl: "1 / span 6" }}
-          gridRow={{ xl: "1" }}
+          gridColumn={{ lg: "1 / span 6" }}
+          gridRow={{ lg: "1" }}
           placeholder="ПСЕВДОНИМ"
           value={username}
           onChange={handleUsernameChange}
         />
 
         <Input
-          {...promoInputProps}
-          gridColumn={{ xl: "1 / span 3" }}
-          gridRow={{ xl: "2" }}
+          {...fieldStyles(submitErrors.email)}
+          gridColumn={{ lg: "1 / span 3" }}
+          gridRow={{ lg: "2" }}
           placeholder="ПОЧТА"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          maxLength={EMAIL_MAX_LENGTH}
+          value={email}
+          onChange={handleEmailChange}
+          onBlur={handleEmailBlur}
         />
 
         <Input
           {...promoInputProps}
-          gridColumn={{ xl: "4 / span 3" }}
-          gridRow={{ xl: "2" }}
+          gridColumn={{ lg: "4 / span 3" }}
+          gridRow={{ lg: "2" }}
           placeholder="ПРОМОКОД"
         />
 
         <Box
-          order={{ base: 2, xl: 0 }}
-          gridColumn={{ xl: "1 / span 6" }}
-          gridRow={{ xl: "3" }}
+          order={{ base: 2, lg: 0 }}
+          gridColumn={{ lg: "1 / span 6" }}
+          gridRow={{ lg: "3" }}
           w="full"
-          h={{ xl: "50px", base: "35px" }}
+          h={{ xl: "50px", lg: "44px", base: "35px" }}
           border={`solid ${BLUE}`}
-          borderWidth={{ xl: "6px", base: "4px" }}
+          borderWidth={{ xl: "6px", lg: "5px", base: "4px" }}
           boxShadow={glowShadow}
-          borderRadius={{ base: "10px", xl: "15px" }}
-          px={{ base: "14px", xl: "20px" }}
+          borderRadius={{ base: "10px", lg: "12px", xl: "15px" }}
+          px={{ base: "14px", lg: "17px", xl: "20px" }}
           display="flex"
           alignItems="center"
           overflow="hidden"
@@ -592,9 +753,9 @@ export const TokenBlock = () => {
               },
             }}
           >
-            <SliderTrack bg="transparent" h={{ base: "8px", xl: "12px" }}>
+            <SliderTrack bg="transparent" h={{ base: "8px", lg: "10px", xl: "12px" }}>
               <SliderFilledTrack
-                ml={{ base: "-5px", xl: "-10px" }}
+                ml={{ base: "-5px", lg: "-8px", xl: "-10px" }}
                 bg="white"
                 borderLeftRadius="4px"
                 borderRightRadius="0px"
@@ -602,8 +763,8 @@ export const TokenBlock = () => {
               />
             </SliderTrack>
             <SliderThumb
-              w={{ base: "20px", xl: "30px" }}
-              h={{ base: "20px", xl: "30px" }}
+              w={{ base: "20px", lg: "25px", xl: "30px" }}
+              h={{ base: "20px", lg: "25px", xl: "30px" }}
               bg="transparent"
               border="none"
               {...noOutline}
@@ -628,15 +789,15 @@ export const TokenBlock = () => {
         </Box>
 
         <Button
-          order={{ base: 1, xl: 0 }}
-          gridColumn={{ xl: "1 / span 3" }}
-          gridRow={{ xl: "4" }}
+          order={{ base: 1, lg: 0 }}
+          gridColumn={{ lg: "1 / span 6", xl: "1 / span 3" }}
+          gridRow={{ lg: "4", xl: "4" }}
           bg={BLUE}
           h="50px"
           borderRadius="15px"
           border="solid"
           borderColor={BLUE}
-          borderWidth={{ xl: "6px", base: "4px" }}
+          borderWidth={{ xl: "6px", lg: "5px", base: "4px" }}
           boxShadow={glowShadow}
           fontFamily="heading"
           fontSize="lg"
@@ -657,14 +818,14 @@ export const TokenBlock = () => {
         </Button>
 
         <VStack
-          order={{ base: 3, xl: 0 }}
-          gridColumn={{ xl: "4 / span 3" }}
-          gridRow={{ xl: "4" }}
-          alignSelf={{ xl: "center" }}
-          justifySelf={{ xl: "start" }}
+          order={{ base: 3, lg: 0 }}
+          gridColumn={{ lg: "1 / span 6", xl: "4 / span 3" }}
+          gridRow={{ lg: "5", xl: "4" }}
+          alignSelf={{ lg: "center", xl: "center" }}
+          justifySelf={{ lg: "start", xl: "start" }}
           spacing={{ xl: "5.5px", base: "10px" }}
           alignItems="flex-start"
-          w={{ base: "full", xl: "auto" }}
+          w={{ base: "full", lg: "auto" }}
         >
           <HStack spacing={3}>
             <Flex w="18px" justify="center" align="center">
@@ -684,7 +845,7 @@ export const TokenBlock = () => {
               htmlFor="documents-check"
               whiteSpace="nowrap"
               color="white"
-              fontSize={{ xl: "11px", base: "12.21px" }}
+              fontSize={{ xl: "11px", lg: "15.5px", base: "12.21px" }}
               fontFamily="body"
               cursor="pointer"
             >
@@ -692,7 +853,7 @@ export const TokenBlock = () => {
             </Text>
           </HStack>
 
-          <VStack alignItems="flex-start" spacing={2} mt={{ xl: "-2px", base: "-7px" }}>
+          <VStack alignItems="flex-start" spacing={{xl: 2, lg: 2, base: 1}} mt={{ xl: "-1px", lg: "-7px", base: "-5px" }}>
             {DOCUMENT_LINKS.map(({ url, label, fontSize }) => (
               <HStack key={url} spacing={3}>
                 <Box w="18px" />

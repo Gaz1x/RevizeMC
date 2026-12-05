@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 const TRANSITION_MS = 500;
 const AUTOPLAY_MS = 5000;
-const BLOCK_WIDTH = { base: "370px", xl: "472px" };
+const BLOCK_WIDTH = { base: "370px", lg: "430px", xl: "472px" };
 
 const glow = (rgb: string, blur: number) =>
   `0 0 ${blur}px rgba(${rgb}, 0.5), inset 0 0 ${blur}px rgba(${rgb}, 0.5)`;
@@ -123,23 +123,23 @@ export const ServerBlock = () => {
 
   return (
     <Flex
-      direction={{ base: "column", xl: "row" }}
+      direction={{ base: "column", lg: "row" }}
       align="center"
-      justify={{ base: "center", xl: "space-between" }}
-      gap={{ base: "20px", xl: "30px" }}
+      justify={{ base: "center", lg: "space-between", xl: "space-between" }}
+      gap={{ base: "20px", lg: "24px", xl: "30px" }}
       w="full"
       maxW="1136px"
-      mt={{ base: "15px", xl: "30px" }}
+      mt={{ base: "15px", lg: "22px", xl: "30px" }}
       mx="auto"
     >
       <Flex w="full" maxW={BLOCK_WIDTH} direction="column" justify="center" align="center" textAlign="center">
-        <Flex direction="column" align={{ base: "center", xl: "flex-start" }} textAlign="left" w="fit-content">
+        <Flex direction="column" align={{ base: "center", lg: "flex-start" }} textAlign="left" w="fit-content">
           <Text
             color="#80bfff"
             fontFamily="heading"
-            fontSize={{ base: "5xl", xl: "7xl" }}
+            fontSize={{ base: "5xl", lg: "6xl", xl: "7xl" }}
             lineHeight="1"
-            mb={{ base: 2, xl: 4 }}
+            mb={{ base: 2, lg: 3, xl: 4 }}
             textShadow="0 0 20px rgba(128, 191, 255, 0.5)"
           >
             RevizeMC
@@ -147,7 +147,7 @@ export const ServerBlock = () => {
           <Text
             color="white"
             fontFamily="heading"
-            fontSize={{ base: "2xl", xl: "3xl" }}
+            fontSize={{ base: "2xl", lg: "2xl", xl: "3xl" }}
             lineHeight="1.2"
             textShadow="0 0 20px rgba(255, 255, 255, 0.5)"
           >
@@ -162,14 +162,15 @@ export const ServerBlock = () => {
         direction="column"
         justifyContent="space-between"
         w="full"
+        mt={{base: "20px", lg: 0}}
         maxW={BLOCK_WIDTH}
         border="solid"
         borderColor={color}
-        borderWidth={{ base: "4px", xl: "6px" }}
+        borderWidth={{ base: "4px", lg: "5px", xl: "6px" }}
         borderRadius="20px"
         bg="rgba(0, 0, 0, 0.5)"
-        boxShadow={{ base: glow(server.color, 10), xl: glow(server.color, 20) }}
-        p={{ base: 4, xl: 6 }}
+        boxShadow={{ base: glow(server.color, 10), lg: glow(server.color, 16), xl: glow(server.color, 20) }}
+        p={{ base: 4, lg: 5, xl: 6 }}
         transition={tr("border-color") + ", " + tr("box-shadow")}
       >
         <Flex position="absolute" top={{ base: "12px", xl: "16px" }} right={{ base: "12px", xl: "16px" }} zIndex={2} gap="8px" align="center" h="8px">
@@ -190,7 +191,7 @@ export const ServerBlock = () => {
           <Text
             color={color}
             fontFamily="heading"
-            fontSize={{ base: "xl", xl: "3xl" }}
+            fontSize={{ base: "xl", lg: "2xl", xl: "3xl" }}
             lineHeight="1.2"
             mb={3}
             pr={{ base: "48px", xl: "64px" }}
@@ -198,7 +199,7 @@ export const ServerBlock = () => {
           >
             {server.name}
           </Text>
-          <Text w="full" color="white" fontFamily="heading" fontSize={{ base: "16px", xl: "xl" }} textAlign="left" lineHeight="1.2" mb={4}>
+          <Text w="full" color="white" fontFamily="heading" fontSize={{ base: "16px", lg: "lg", xl: "xl" }} textAlign="left" lineHeight="1.2" mb={4}>
             {server.desc}
           </Text>
         </Box>
@@ -209,7 +210,7 @@ export const ServerBlock = () => {
           w="full"
           color={color}
           fontFamily="heading"
-          fontSize={{ base: "16px", xl: "xl" }}
+          fontSize={{ base: "16px", lg: "lg", xl: "xl" }}
           lineHeight="1"
           textAlign="right"
           opacity={isVisible ? 1 : 0}

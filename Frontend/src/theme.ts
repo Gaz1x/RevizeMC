@@ -1,6 +1,20 @@
 import { extendTheme } from '@chakra-ui/react';
 
 const theme = extendTheme({
+  /*
+   * Планшетная вёрстка держится на lg (992–1369), десктопная включается
+   * на xl. Дефолтный xl у Chakra — 1280px, из-за чего ПК-раскладка
+   * появлялась раньше времени; поднимаем его до 1370px.
+   * Значения в em считаются от корневых 16px.
+   */
+  breakpoints: {
+    base: '0em',
+    sm: '30em',      // 480
+    md: '48em',      // 768
+    lg: '62em',      // 992  — планшет
+    xl: '85.625em', // 1370 — десктоп
+    '2xl': '96em',   // 1536
+  },
   fonts: {
     heading: `'DaysSansBlackDesign', sans-serif`,
     body: `'DaysSansBlackDesign', sans-serif`,

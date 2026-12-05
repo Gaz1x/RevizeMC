@@ -5,7 +5,7 @@ import { playSuccessSound } from "../../utils/playSound";
 
 const MAIN_COLOR = "#ffbf40";
 const MAIN_RGB = "255, 191, 64";
-const BLOCK_WIDTH = { base: "370px", xl: "635px" };
+const BLOCK_WIDTH = { base: "370px", lg: "500px", xl: "635px" };
 const glow = (blur: number) =>
   `0 0 ${blur}px rgba(${MAIN_RGB}, 0.5), inset 0 0 ${blur}px rgba(${MAIN_RGB}, 0.5)`;
 
@@ -30,10 +30,10 @@ const PLUGINS = [
 
 export const VoiceBlock = () => (
   <Flex
-    direction={{ base: "column", xl: "row" }}
+    direction={{ base: "column", lg: "row" }}
     align="center"
-    justify={{ base: "center", xl: "space-between" }}
-    gap={{ base: "20px", xl: "30px" }}
+    justify={{ base: "center", lg: "space-between" }}
+    gap={{ base: "20px", lg: "24px", xl: "30px" }}
     w="full"
     maxW="1300px"
     mx="auto"
@@ -47,10 +47,10 @@ export const VoiceBlock = () => (
       borderRadius="20px"
       border="solid"
       borderColor={MAIN_COLOR}
-      borderWidth={{ base: "4px", xl: "6px" }}
+      borderWidth={{ base: "4px", lg: "5px", xl: "6px" }}
       bg="rgba(0, 0, 0, 0.5)"
-      boxShadow={{ base: glow(10), xl: glow(20) }}
-      p={{ base: 4, xl: 6 }}
+      boxShadow={{ base: glow(10), lg: glow(16), xl: glow(20) }}
+      p={{ base: 4, lg: 5, xl: 6 }}
       transition="box-shadow 500ms ease-in-out"
     >
       {PLUGINS.map((plugin) => (
@@ -74,7 +74,7 @@ export const VoiceBlock = () => (
             left="50%"
             transform={`translate(-50%, ${plugin.labelOffset})`}
             fontFamily="heading"
-            fontSize={{ base: "xl", xl: "2xl" }}
+            fontSize={{ base: "xl", lg: "xl", xl: "2xl" }}
             letterSpacing="wide"
             lineHeight="1"
             color={MAIN_COLOR}
@@ -89,7 +89,7 @@ export const VoiceBlock = () => (
     </Flex>
 
     <Flex
-      order={{ base: -1, xl: 0 }}
+      order={{ base: -1, lg: 0 }}
       w="full"
       maxW={BLOCK_WIDTH}
       direction="column"
@@ -98,16 +98,16 @@ export const VoiceBlock = () => (
     >
       <Flex
         direction="column"
-        align={{ base: "center", xl: "flex-start" }}
-        textAlign={{ base: "center", xl: "left" }}
+        align={{ base: "center", lg: "flex-start" }}
+        textAlign={{ base: "center", lg: "left" }}
         w="fit-content"
       >
         <Text
           color={MAIN_COLOR}
           fontFamily="heading"
-          fontSize={{ base: "4xl", xl: "7xl" }}
+          fontSize={{ base: "4xl", lg: "5xl", xl: "7xl" }}
           lineHeight="1"
-          mb={{ base: 2, xl: 4 }}
+          mb={{ base: 2, lg: 3, xl: 4 }}
           textShadow={`0 0 20px rgba(${MAIN_RGB}, 0.5)`}
         >
           Общение
@@ -115,7 +115,7 @@ export const VoiceBlock = () => (
         <Text
           color="white"
           fontFamily="heading"
-          fontSize={{ base: "xl", xl: "3xl" }}
+          fontSize={{ base: "xl", lg: "2xl", xl: "3xl" }}
           lineHeight="1"
           textShadow="0 0 20px rgba(255, 255, 255, 0.5)"
         >

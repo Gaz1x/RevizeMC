@@ -2,6 +2,7 @@ import { Router } from 'express';
 import dbPool from '../lib/db.js';
 import {
   safeUsername,
+  safeEmail,
   safeTokenAmount,
   PROMOCODE_FORMAT,
   MIN_TOKENS,
@@ -61,6 +62,7 @@ async function findPromo(code) {
 ordersRouter.post('/', async (req, res) => {
   const {
     username,
+    email,
     tokens,
     promocode
   } = req.body;
@@ -68,6 +70,20 @@ ordersRouter.post('/', async (req, res) => {
   if (!safeUsername(username)) {
     return res.status(400).json({
       error: 'Некорректный никнейм'
+    });
+  }
+
+  /*
+   * Почта обязательна: на неё уходит чек и к ней привязан заказ.
+   * Повторяем проверку на сервере, даже если фронт уже проверял
+   * поле через /email — клиенту доверять нельзя.
+   */
+  const safeMail = safeEmail(email);
+
+  if (safeMail === null) {
+    return res.status(400).json({
+      error: 'Некорректная почта',
+      code: 'EMAIL_INVALID'
     });
   }
 
@@ -158,17 +174,19 @@ ordersRouter.post('/', async (req, res) => {
         (
           invoice_id,
           username,
+          email,
           promocode,
           token_amount,
           amount,
           status
         )
       VALUES
-        (?, ?, ?, ?, ?, 'pending')
+        (?, ?, ?, ?, ?, ?, 'pending')
       `,
       [
         invoiceId,
         username.trim(),
+        safeMail,
         code !== '' ? code : null,
         tokenAmount,
         amount.toFixed(2)
@@ -178,7 +196,8 @@ ordersRouter.post('/', async (req, res) => {
     const paymentUrl = createRobokassaUrl({
       invoiceId,
       amount,
-      description: `Покупка ${tokenAmount} токенов для ${username.trim()}`
+      description: `Покупка ${tokenAmount} токенов для ${username.trim()}`,
+      email: safeMail
     });
 
     return res.json({

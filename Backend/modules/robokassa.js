@@ -47,7 +47,8 @@ function md5(value) {
 export function createRobokassaUrl({
   invoiceId,
   amount,
-  description
+  description,
+  email
 }) {
   const outSum = Number(amount).toFixed(2);
 
@@ -63,6 +64,15 @@ export function createRobokassaUrl({
     SignatureValue: signature,
     Culture: 'ru'
   });
+
+  /*
+   * Email в ссылке позволяет Robokassa отправить чек и не спрашивать
+   * адрес повторно на своей странице. Поле необязательное для
+   * старого кода, но из /create-order оно приходит всегда.
+   */
+  if (email) {
+    params.set('Email', email);
+  }
 
   if (ROBOKASSA_TEST) {
     params.set('IsTest', '1');
