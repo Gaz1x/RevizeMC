@@ -147,13 +147,14 @@ const clearTimer = (ref: MutableRefObject<ReturnType<typeof setTimeout> | null>)
   }
 };
 
+/*
+ * Запоминает последний вердикт поля, но НЕ играет звук: ответы
+ * /player, /promocode и /email приходят во время ввода, и звук на
+ * каждый из них раздражает. Звук ошибки остаётся только у клика
+ * по «Оплатить» (flashError), звук успеха — у успешного заказа.
+ */
 const announceVerdict = (ref: MutableRefObject<Verdict>, key: string, ok: boolean) => {
-  const prev = ref.current;
-  if (!prev || prev.key !== key || prev.ok !== ok) {
-    ref.current = { key, ok };
-    if (ok) playSuccessSound();
-    else playErrorSound();
-  }
+  ref.current = { key, ok };
 };
 
 const checkPromocode = async (code: string, username?: string): Promise<PromoCheck> => {
@@ -240,6 +241,7 @@ export const TokenBlock = () => {
   const [checkedPromo, setCheckedPromo] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [isFlashing, setIsFlashing] = useState(false);
+  const [paymentError, setPaymentError] = useState("");
   const [submitErrors, setSubmitErrors] = useState<ErrorState>({
     username: false,
     email: false,
@@ -489,6 +491,7 @@ export const TokenBlock = () => {
     setUsername("");
     setEmail("");
     setPromo("");
+    setPaymentError("");
     clearPromo();
     clearTimer(emailTimerRef);
     emailRequestRef.current += 1;
@@ -503,6 +506,7 @@ export const TokenBlock = () => {
   const handlePayClick = async () => {
     if (isFlashing || isProcessing) return;
     setIsProcessing(true);
+    setPaymentError("");
 
     let isRedirecting = false;
     const promoRequestNumber = ++promoRequestRef.current;
@@ -601,9 +605,18 @@ export const TokenBlock = () => {
         const isPromoFailure =
           purchaseData?.code === "PROMO_NOT_OWNED" || purchaseData?.code === "PROMO_INVALID";
         const isEmailFailure = purchaseData?.code === "EMAIL_INVALID";
+        const isUsernameFailure = purchaseData?.code === "USERNAME_INVALID";
+
+        if (purchaseData?.code === "AMOUNT_TOO_LOW") {
+          setPaymentError("Сумма заказа слишком мала. Выберите больше токенов.");
+        } else if (purchaseData?.code === "PAYMENT_UNAVAILABLE") {
+          setPaymentError("Платёжная система временно недоступна. Попробуйте позже.");
+        } else if (!isPromoFailure && !isEmailFailure && !isUsernameFailure) {
+          setPaymentError(purchaseData?.error || "Не удалось создать заказ. Попробуйте позже.");
+        }
 
         setSubmitErrors({
-          username: !isPromoFailure && !isEmailFailure,
+          username: isUsernameFailure,
           email: isEmailFailure,
           promocode: isPromoFailure,
           documents: false,
@@ -612,7 +625,7 @@ export const TokenBlock = () => {
       }
     } catch (error) {
       console.error("Сбой оплаты:", error);
-      setErr("username", true);
+      setPaymentError("Не удалось связаться с сервером. Попробуйте позже.");
       flashError();
     } finally {
       if (!isRedirecting) setIsProcessing(false);
@@ -788,34 +801,52 @@ export const TokenBlock = () => {
           </Slider>
         </Box>
 
-        <Button
+        <VStack
           order={{ base: 1, lg: 0 }}
           gridColumn={{ lg: "1 / span 6", xl: "1 / span 3" }}
           gridRow={{ lg: "4", xl: "4" }}
-          bg={BLUE}
-          h="50px"
-          borderRadius="15px"
-          border="solid"
-          borderColor={BLUE}
-          borderWidth={{ xl: "6px", lg: "5px", base: "4px" }}
-          boxShadow={glowShadow}
-          fontFamily="heading"
-          fontSize="lg"
-          color="#003060"
+          spacing={1}
           w="full"
-          isLoading={isProcessing}
-          onClick={handlePayClick}
-          transition="all 0.3s ease-in-out"
-          _hover={{
-            transform: "scale(0.95)",
-            bg: "white",
-            borderColor: "white",
-            boxShadow: "0 0 20px rgba(255, 255, 255, 0.3), inset 0 0 20px rgba(255, 255, 255, 0.3)",
-          }}
-          _active={{ transform: "scale(0.9)" }}
+          align="stretch"
         >
-          {discountedRubles.toLocaleString("ru-RU")} рублей
-        </Button>
+          <Button
+            bg={BLUE}
+            h="50px"
+            borderRadius="15px"
+            border="solid"
+            borderColor={BLUE}
+            borderWidth={{ xl: "6px", lg: "5px", base: "4px" }}
+            boxShadow={glowShadow}
+            fontFamily="heading"
+            fontSize="lg"
+            color="#003060"
+            w="full"
+            isLoading={isProcessing}
+            onClick={handlePayClick}
+            transition="all 0.3s ease-in-out"
+            _hover={{
+              transform: "scale(0.95)",
+              bg: "white",
+              borderColor: "white",
+              boxShadow: "0 0 20px rgba(255, 255, 255, 0.3), inset 0 0 20px rgba(255, 255, 255, 0.3)",
+            }}
+            _active={{ transform: "scale(0.9)" }}
+          >
+            {discountedRubles.toLocaleString("ru-RU")} рублей
+          </Button>
+
+          {paymentError && (
+            <Text
+              color={RED}
+              fontFamily="body"
+              fontSize={{ base: "xs", lg: "sm", xl: "sm" }}
+              textAlign="center"
+              lineHeight="1.2"
+            >
+              {paymentError}
+            </Text>
+          )}
+        </VStack>
 
         <VStack
           order={{ base: 3, lg: 0 }}

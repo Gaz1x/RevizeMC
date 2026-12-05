@@ -8,7 +8,7 @@ import {
   MIN_TOKENS,
   MAX_TOKENS
 } from '../lib/validators.js';
-import { createRobokassaUrl } from './robokassa.js';
+import { createMillidaInvoice } from './millida.js';
 import { linkCodeBelongsTo } from './promocode.js';
 
 const ordersRouter = Router();
@@ -20,7 +20,12 @@ const ordersRouter = Router();
 function applyDiscount(amount, discount) {
   if (!discount) return amount;
 
-  return amount * (1 - discount / 100);
+  /*
+   * Формула обязана совпадать с фронтом (TokenBlock.tsx):
+   * (amount * (100 - discount)) / 100. Иначе на границе округления
+   * кнопка и счёт Millida могли бы разойтись на рубль.
+   */
+  return (amount * (100 - discount)) / 100;
 }
 
 /*
@@ -54,10 +59,10 @@ async function findPromo(code) {
  * Создание заказа.
  *
  * Этот endpoint НЕ выдаёт токены.
- * Он только создаёт pending-заказ и возвращает ссылку Robokassa.
+ * Он только создаёт pending-заказ и возвращает ссылку Millida.
  *
  * Скидка применяется к сумме заказа здесь, а списание remain
- * происходит позже — в /robokassa/result, когда оплата подтверждена.
+ * происходит позже — в вебхуке Millida, когда оплата подтверждена.
  */
 ordersRouter.post('/', async (req, res) => {
   const {
@@ -69,7 +74,8 @@ ordersRouter.post('/', async (req, res) => {
 
   if (!safeUsername(username)) {
     return res.status(400).json({
-      error: 'Некорректный никнейм'
+      error: 'Некорректный никнейм',
+      code: 'USERNAME_INVALID'
     });
   }
 
@@ -89,7 +95,8 @@ ordersRouter.post('/', async (req, res) => {
 
   if (!safeTokenAmount(tokens)) {
     return res.status(400).json({
-      error: `Количество токенов должно быть от ${MIN_TOKENS} до ${MAX_TOKENS}`
+      error: `Количество токенов должно быть от ${MIN_TOKENS} до ${MAX_TOKENS}`,
+      code: 'TOKENS_INVALID'
     });
   }
 
@@ -109,7 +116,14 @@ ordersRouter.post('/', async (req, res) => {
 
   try {
     const tokenAmount = Number(tokens);
-    const baseAmount = tokenAmount / 10;
+
+    /*
+     * База считается так же, как на кнопке во фронте:
+     * tokens / 10 - 10. Раньше здесь было tokens / 10, из-за чего
+     * платёжная система получала на 10 рублей больше, чем видел покупатель.
+     * Math.max защищает от отрицательной базы на маленьких заказах.
+     */
+    const baseAmount = Math.max(0, tokenAmount / 10 - 10);
 
     /*
      * Скидка пересчитывается на сервере по свежей строке из БД.
@@ -140,7 +154,7 @@ ordersRouter.post('/', async (req, res) => {
        * её спокойно обходится прямым вызовом API, а отказ на этом
        * этапе ещё ничего не стоит — заказ не создан, денег не
        * потрачено. Позже отказать уже нельзя: скидка зашита в сумму,
-       * и Robokassa спишет утверждённую величину.
+       * и Millida спишет утверждённую величину.
        */
       if (promo.bonus === 'LINK') {
         const belongs = await linkCodeBelongsTo(code, username.trim());
@@ -156,7 +170,19 @@ ordersRouter.post('/', async (req, res) => {
       discount = promo.discount;
     }
 
-    const amount = applyDiscount(baseAmount, discount);
+    const amount = Math.round(applyDiscount(baseAmount, discount));
+
+    /*
+     * При 100 токенах база была бы 0 рублей, а стопроцентный промокод
+     * обнулил бы и любой другой заказ. Millida не умеет выставлять
+     * счёт на 0, поэтому такой заказ не создаём.
+     */
+    if (amount <= 0) {
+      return res.status(400).json({
+        error: 'Сумма заказа должна быть больше нуля',
+        code: 'AMOUNT_TOO_LOW'
+      });
+    }
 
     const invoiceId = Number(
       `${Date.now()}${Math.floor(Math.random() * 1000)}`
@@ -164,7 +190,7 @@ ordersRouter.post('/', async (req, res) => {
 
     /*
      * Код кладём в заказ даже при нулевой скидке: на момент оплаты
-     * в /robokassa/result именно отсюда берётся, что списать.
+     * в вебхуке Millida именно отсюда берётся, что списать.
      * Пустой ввод превращается в NULL — так в таблице отражено
      * «промокода не было».
      */
@@ -173,6 +199,7 @@ ordersRouter.post('/', async (req, res) => {
       INSERT INTO revizemc_api.orders
         (
           invoice_id,
+          payment_provider,
           username,
           email,
           promocode,
@@ -181,7 +208,7 @@ ordersRouter.post('/', async (req, res) => {
           status
         )
       VALUES
-        (?, ?, ?, ?, ?, ?, 'pending')
+        (?, 'millida', ?, ?, ?, ?, ?, 'pending')
       `,
       [
         invoiceId,
@@ -193,12 +220,58 @@ ordersRouter.post('/', async (req, res) => {
       ]
     );
 
-    const paymentUrl = createRobokassaUrl({
-      invoiceId,
-      amount,
-      description: `Покупка ${tokenAmount} токенов для ${username.trim()}`,
-      email: safeMail
-    });
+    /*
+     * Заказ сначала пишем в БД, и только потом создаём счёт.
+     * Если Millida ответит ошибкой, в базе останется pending-строка
+     * с last_error — по ней видно, что заказ не дошёл до оплаты.
+     */
+    let millidaInvoice;
+
+    try {
+      millidaInvoice = await createMillidaInvoice({
+        externalId: invoiceId,
+        amountKopecks: amount * 100,
+        description: `Покупка ${tokenAmount} токенов для ${username.trim()}`,
+        username: username.trim(),
+        email: safeMail
+      });
+    } catch (error) {
+      console.error('Ошибка создания счёта Millida:', error);
+
+      await dbPool.query(
+        `
+        UPDATE revizemc_api.orders
+        SET last_error = ?
+        WHERE invoice_id = ?
+        `,
+        [
+          String(error.message || error),
+          invoiceId
+        ]
+      );
+
+      return res.status(502).json({
+        error: 'Платёжная система временно недоступна',
+        code: 'PAYMENT_UNAVAILABLE'
+      });
+    }
+
+    /*
+     * id счёта нужен для сверки в вебхуке, но его отсутствие в БД
+     * не критично: вебхук находит заказ по externalId и сам запишет id.
+     */
+    try {
+      await dbPool.query(
+        `
+        UPDATE revizemc_api.orders
+        SET millida_invoice_id = ?
+        WHERE invoice_id = ?
+        `,
+        [String(millidaInvoice.id), invoiceId]
+      );
+    } catch (error) {
+      console.error('Не удалось сохранить millida_invoice_id:', error);
+    }
 
     return res.json({
       success: true,
@@ -206,7 +279,7 @@ ordersRouter.post('/', async (req, res) => {
       tokenAmount,
       amount: amount.toFixed(2),
       discount,
-      paymentUrl
+      paymentUrl: millidaInvoice.paymentUrl
     });
   } catch (error) {
     console.error('Ошибка создания заказа:', error);

@@ -8,10 +8,8 @@ import playersRouter from './modules/players.js';
 import promocodeRouter from './modules/promocode.js';
 import emailRouter from './modules/email.js';
 import ordersRouter from './modules/orders.js';
-import {
-  robokassaRouter,
-  deliveryRouter
-} from './modules/robokassa.js';
+import millidaRouter from './modules/millida.js';
+import { deliveryRouter } from './modules/delivery.js';
 
 const PORT = Number(process.env.PORT || 3000);
 
@@ -23,7 +21,16 @@ app.use(cors({
   origin: 'https://www.revizemc.net'
 }));
 
-app.use(express.json());
+/*
+ * Сырое тело нужно вебхуку Millida: подпись HMAC считается
+ * от исходных байтов, а не от JSON.stringify(req.body).
+ * Buffer остаётся в памяти только на время запроса.
+ */
+app.use(express.json({
+  verify: (req, _res, buf) => {
+    req.rawBody = buf;
+  }
+}));
 app.use(express.urlencoded({ extended: false }));
 
 /*
@@ -39,7 +46,7 @@ app.use(express.urlencoded({ extended: false }));
  * ВАЖНО: роуты кэша (/online, /latest) лимитером НЕ покрыты — их фронт
  * опрашивает каждые 10 секунд, и любой лимит сломал бы главную страницу.
  *
- * /robokassa и /delivery тоже без лимитера: туда стучится Robokassa
+ * /millida и /delivery тоже без лимитера: туда стучится Millida
  * и внутренний ретрай, а ограничение здесь оборвало бы выдачу токенов.
  */
 const playerLimiter = rateLimit({
@@ -103,7 +110,7 @@ app.use('/player', playerLimiter, playersRouter);
 app.use('/promocode', promocodeLimiter, promocodeRouter);
 app.use('/email', emailLimiter, emailRouter);
 app.use('/create-order', createOrderLimiter, ordersRouter);
-app.use('/robokassa', robokassaRouter);
+app.use('/millida', millidaRouter);
 app.use('/delivery', deliveryRouter);
 
 app.listen(PORT, '0.0.0.0', () => {
